@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家事分担表</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+  background: #f5f4f0; color: #1a1a1a; min-height: 100vh;
+}
+.app { max-width: 480px; margin: 0 auto; }
+
+/* Header */
+.header {
+  background: #fff; padding: 18px 20px 0;
+  border-bottom: 1px solid #e8e6e0; position: sticky; top: 0; z-index: 10;
+}
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.app-title { font-size: 18px; font-weight: 600; }
+.members { display: flex; gap: 8px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.av-a { background: #fce7f3; color: #9d174d; }
+.av-b { background: #d1fae5; color: #065f46; }
+
+/* Tabs */
+.tabs { display: flex; }
+.tab-btn {
+  flex: 1; padding: 10px 0; font-size: 14px; font-weight: 500;
+  border: none; background: none; cursor: pointer; color: #999;
+  border-bottom: 2px solid transparent; font-family: inherit;
+  transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tab-btn.active { color: #5b21b6; border-bottom-color: #5b21b6; }
+.badge { background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; }
+.badge.hidden { display: none; }
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* Summary */
+.summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px 20px 0; }
+.sum-card { border-radius: 12px; padding: 14px 16px; border: 1px solid; display: flex; justify-content: space-between; align-items: center; }
+.sum-card-a { background: #fff5f9; border-color: #fcd7e8; }
+.sum-card-b { background: #f0fdf4; border-color: #bbf7d0; }
+.sum-name { font-size: 14px; font-weight: 600; }
+.sum-name-a { color: #9d174d; }
+.sum-name-b { color: #065f46; }
+.sum-count { font-size: 26px; font-weight: 700; }
+.sum-count-a { color: #db2777; }
+.sum-count-b { color: #10b981; }
+.sum-unit { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+/* Role table */
+.table-wrap { padding: 14px 20px 0; }
+.role-table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 14px; overflow: hidden; border: 1px solid #e0ddd6; background: #fff; }
+.role-table thead tr { background: #f7f6f2; }
+.role-table th { padding: 11px 8px; font-size: 12px; font-weight: 600; color: #666; border-bottom: 1px solid #e0ddd6; text-align: center; }
+.role-table th:first-child { text-align: left; padding-left: 16px; width: 46%; }
+.col-a { color: #9d174d; }
+.col-b { color: #065f46; }
+.role-table tbody tr:not(:last-child) td { border-bottom: 1px solid #f0ede8; }
+.role-table tbody tr:hover { background: #fafaf8; }
+.role-table td { padding: 13px 8px; font-size: 14px; text-align: center; vertical-align: middle; }
+.role-table td:first-child { text-align: left; padding-left: 16px; font-weight: 500; color: #222; }
+.cell-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #e0e0da; background: transparent; cursor: pointer; font-size: 15px; transition: all 0.15s; font-family: inherit; }
+.cell-btn:hover { border-color: #bbb; background: #f5f5f5; }
+.cell-btn.sel-a { background: #fce7f3; border-color: #f9a8d4; }
+.cell-btn.sel-b { background: #d1fae5; border-color: #6ee7b7; }
+.cell-btn.sel-shared { background: #ede9fe; border-color: #c4b5fd; }
+.legend { display: flex; gap: 14px; padding: 12px 20px 20px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #777; }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot-a { background: #fce7f3; border: 1.5px solid #f9a8d4; }
+.dot-b { background: #d1fae5; border: 1.5px solid #6ee7b7; }
+.dot-shared { background: #ede9fe; border: 1.5px solid #c4b5fd; }
+
+/* Chat layout */
+.chat-page { display: flex; flex-direction: column; height: calc(100vh - 97px); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 2px; }
+
+/* Date divider */
+.date-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; }
+.date-divider::before, .date-divider::after { content: ''; flex: 1; height: 1px; background: #e0ddd6; }
+.date-divider span { font-size: 11px; color: #aaa; white-space: nowrap; }
+.unread-divider span { color: #ef4444; }
+
+/* Message row */
+.msg-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 2px; }
+.msg-row.me { flex-direction: row-reverse; }
+.chat-avatar { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+.chat-avatar.hidden { visibility: hidden; }
+.bubble-group { display: flex; flex-direction: column; gap: 2px; max-width: 74%; }
+.msg-row.me .bubble-group { align-items: flex-end; }
+.msg-row.them .bubble-group { align-items: flex-start; }
+.sender-name { font-size: 11px; color: #aaa; margin-bottom: 3px; margin-left: 2px; }
+
+/* Category tag */
+.cat-tag { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 8px; margin-bottom: 4px; }
+.cat-thanks  { background: #fef3c7; color: #92400e; }
+.cat-suggest { background: #dbeafe; color: #1e40af; }
+.cat-other   { background: #f3f4f6; color: #4b5563; }
+
+/* Reply preview inside bubble */
+.reply-preview {
+  border-radius: 10px 10px 0 0;
+  padding: 7px 11px 8px;
+  margin-bottom: -2px;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  position: relative;
+}
+.reply-preview::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 10px; right: 10px;
+  height: 1px;
+  background: rgba(0,0,0,0.08);
+}
+.reply-preview-a { background: #f4779e; }
+.reply-preview-b { background: #38c9a0; }
+.reply-author { font-weight: 700; margin-bottom: 2px; opacity: 0.85; }
+.reply-text { opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+
+/* Bubble */
+.bubble { padding: 10px 13px; border-radius: 18px; font-size: 15px; line-height: 1.5; word-break: break-word; position: relative; }
+.bubble-a { background: #f9a8d4; color: #5b0f2e; border-bottom-right-radius: 5px; }
+.bubble-b { background: #6ee7b7; color: #064e3b; border-bottom-left-radius: 5px; }
+.bubble-a.top { border-bottom-right-radius: 5px; }
+.bubble-a.mid { border-top-right-radius: 5px; border-bottom-right-radius: 5px; }
+.bubble-a.bot { border-top-right-radius: 5px; border-bottom-right-radius: 18px; }
+.bubble-b.top { border-bottom-left-radius: 5px; }
+.bubble-b.mid { border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
+.bubble-b.bot { border-top-left-radius: 5px; border-bottom-left-radius: 18px; }
+
+/* Bubble with reply: top corners follow bubble */
+.bubble.has-reply { border-top-left-radius: 4px; border-top-right-radius: 4px; }
+
+.msg-time { font-size: 10px; color: #bbb; margin-top: 2px; padding: 0 2px; }
+
+/* Reactions */
+.reactions { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+.reaction-btn { background: #fff; border: 1px solid #e0ddd6; border-radius: 12px; padding: 2px 8px; font-size: 13px; cursor: pointer; transition: all 0.12s; display: flex; align-items: center; gap: 3px; }
+.reaction-btn.reacted { background: #ede9fe; border-color: #a78bfa; }
+.reaction-count { font-size: 12px; color: #7c3aed; font-weight: 500; }
+.reaction-picker { position: absolute; background: #fff; border: 1px solid #e0ddd6; border-radius: 24px; padding: 6px 10px; display: flex; gap: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.12); z-index: 50; bottom: calc(100% + 6px); white-space: nowrap; }
+.msg-row.me .reaction-picker { right: 0; }
+.msg-row.them .reaction-picker { left: 0; }
+.pick-emoji { font-size: 20px; cursor: pointer; padding: 2px 3px; border-radius: 8px; transition: transform 0.1s; border: none; background: none; }
+.pick-emoji:hover { transform: scale(1.3); }
+
+/* Reply / delete action buttons */
+.msg-actions { display: flex; align-items: center; gap: 2px; align-self: center; opacity: 0; transition: opacity 0.15s; }
+.msg-row:hover .msg-actions { opacity: 1; }
+.action-btn { background: #fff; border: 1px solid #e8e6e0; border-radius: 8px; cursor: pointer; color: #aaa; font-size: 14px; padding: 4px 7px; transition: all 0.15s; }
+.action-btn:hover { color: #5b21b6; border-color: #c4b5fd; }
+
+/* Reply banner (above input) */
+.reply-banner {
+  display: none; align-items: center; gap: 8px;
+  background: #f0eeff; border-left: 3px solid #7c3aed;
+  padding: 8px 12px; font-size: 13px; color: #5b21b6;
+  border-radius: 0;
+}
+.reply-banner.visible { display: flex; }
+.reply-banner-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reply-banner-close { background: none; border: none; cursor: pointer; font-size: 16px; color: #a78bfa; padding: 0 2px; }
+
+/* Input area */
+.chat-input-area { background: #fff; border-top: 1px solid #e8e6e0; }
+
+/* Category selector */
+.cat-selector { display: flex; gap: 6px; padding: 10px 12px 0; }
+.cat-sel-btn {
+  flex: 1; padding: 7px 4px; border-radius: 10px; border: 1.5px solid #e0ddd6;
+  font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit;
+  background: #fff; color: #aaa; transition: all 0.15s; text-align: center;
+}
+.cat-sel-btn.active-thanks  { background: #fef3c7; border-color: #fbbf24; color: #92400e; }
+.cat-sel-btn.active-suggest { background: #dbeafe; border-color: #60a5fa; color: #1e40af; }
+.cat-sel-btn.active-other   { background: #f3f4f6; border-color: #9ca3af; color: #374151; }
+
+.input-row { display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+.sender-toggle { width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+.sender-toggle.as-a { background: #fce7f3; color: #9d174d; }
+.sender-toggle.as-b { background: #d1fae5; color: #065f46; }
+.input-wrap { flex: 1; background: #f5f4f0; border-radius: 20px; display: flex; align-items: flex-end; padding: 8px 14px; }
+.msg-input { flex: 1; border: none; background: transparent; font-size: 15px; font-family: inherit; color: #1a1a1a; resize: none; outline: none; max-height: 100px; line-height: 1.4; min-height: 22px; }
+.send-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: #5b21b6; color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+.send-btn:disabled { background: #e0ddd6; cursor: default; }
+
+.chat-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #bbb; gap: 10px; font-size: 14px; }
+
+/* Deleted placeholder */
+.msg-deleted {
+  font-size: 13px; color: #bbb; font-style: italic;
+  padding: 8px 13px; border-radius: 14px;
+  border: 1px dashed #e0ddd6; background: #fafaf8;
+  display: flex; align-items: center; gap: 8px;
+}
+.undo-btn {
+  font-size: 12px; color: #7c3aed; font-weight: 600;
+  background: none; border: none; cursor: pointer; padding: 0;
+  font-family: inherit; white-space: nowrap;
+}
+.undo-btn:hover { text-decoration: underline; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: #1a1a1a; color: #fff; font-size: 13px; font-weight: 500;
+  padding: 10px 18px; border-radius: 24px; display: flex; align-items: center; gap: 12px;
+  opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 200;
+  white-space: nowrap; max-width: calc(100vw - 40px);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+.toast-undo { color: #a78bfa; font-weight: 700; background: none; border: none; cursor: pointer; font-size: 13px; font-family: inherit; padding: 0; }
+
+/* Highlight flash */
+@keyframes flash { 0%,100%{background:inherit} 40%{background:rgba(124,58,237,0.12)} }
+.flash { animation: flash 1.2s ease; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="app-title">🏠 家事分担</div>
+      <div class="members">
+        <div class="avatar av-a">ま</div>
+        <div class="avatar av-b">ゆ</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('table',this)">📋 分担表</button>
+      <button class="tab-btn" id="tab-chat" onclick="switchTab('chat',this)">
+        💬 意見チャット <span class="badge hidden" id="unread-badge">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TABLE PAGE -->
+  <div class="page active" id="page-table">
+    <div class="summary">
+      <div class="sum-card sum-card-a">
+        <div><div class="sum-name sum-name-a">まりん</div><div class="sum-unit">担当タスク</div></div>
+        <div class="sum-count sum-count-a" id="count-a">0</div>
+      </div>
+      <div class="sum-card sum-card-b">
+        <div><div class="sum-name sum-name-b">ゆうき</div><div class="sum-unit">担当タスク</div></div>
+        <div class="sum-count sum-count-b" id="count-b">0</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="role-table">
+        <thead>
+          <tr>
+            <th>家事項目</th>
+            <th class="col-a">まりん</th>
+            <th class="col-b">ゆうき</th>
+            <th style="color:#7c3aed">ふたり</th>
+          </tr>
+        </thead>
+        <tbody id="task-tbody"></tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot dot-a"></div>まりん</div>
+      <div class="legend-item"><div class="legend-dot dot-b"></div>ゆうき</div>
+      <div class="legend-item"><div class="legend-dot dot-shared"></div>ふたりで</div>
+    </div>
+  </div>
+
+  <!-- CHAT PAGE -->
+  <div class="page" id="page-chat">
+    <div class="chat-page">
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-area">
+        <div class="reply-banner" id="reply-banner">
+          <span style="font-size:16px">↩</span>
+          <span class="reply-banner-text" id="reply-banner-text"></span>
+          <button class="reply-banner-close" onclick="clearReply()">✕</button>
+        </div>
+        <div class="cat-selector">
+          <button class="cat-sel-btn" id="cat-thanks"  onclick="selectCat('thanks')">🙏 感謝</button>
+          <button class="cat-sel-btn" id="cat-suggest" onclick="selectCat('suggest')">💡 提案</button>
+          <button class="cat-sel-btn" id="cat-other"   onclick="selectCat('other')">💬 その他</button>
+        </div>
+        <div class="input-row">
+          <button class="sender-toggle as-a" id="sender-toggle" onclick="toggleSender()">ま</button>
+          <div class="input-wrap">
+            <textarea class="msg-input" id="msg-input" placeholder="カテゴリを選んでから入力…" rows="1" oninput="autoResize(this)" disabled></textarea>
+          </div>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()" disabled>↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  メッセージを削除しました
+  <button class="toast-undo" id="toast-undo-btn" onclick="undoDelete()">元に戻す</button>
+</div>
+
+<script>
+/* ── Tasks ── */
+const TASKS = [
+  {id:1,name:'トイレ掃除',icon:'🚽'},{id:2,name:'風呂掃除',icon:'🛁'},
+  {id:3,name:'洗面所掃除',icon:'🪥'},{id:4,name:'掃除ロボット掃除',icon:'🤖'},
+  {id:5,name:'洗濯機掃除',icon:'🫧'},
+  {id:6,name:'ごみ捨て（木）',icon:'🗑️',note:'毎週木曜日'},
+  {id:9,name:'ごみ捨て（日）',icon:'🗑️',note:'毎週日曜日'},
+  {id:7,name:'料理',icon:'🍳'},{id:8,name:'洗い物',icon:'🍽️'},
+];
+let assigns = {1:'A',2:'B',3:'A',4:'B',5:'shared',6:'A',9:'B',7:'shared',8:'B'};
+
+/* ── Chat ── */
+function dateOffset(days,h,m){const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return d;}
+let messages = [
+  {id:1,author:'B',cat:'other',  text:'分担表つくったよー！見てみて',time:dateOffset(-2,10,5), reactions:{},replyTo:null},
+  {id:2,author:'A',cat:'thanks', text:'ありがとう！料理はふたりでになってるね',time:dateOffset(-2,10,8), reactions:{},replyTo:null},
+  {id:3,author:'A',cat:'suggest',text:'ゆうきがもう少し増やせそうなら嬉しいな',time:dateOffset(-2,10,9), reactions:{'👍':['B']},replyTo:null},
+  {id:4,author:'B',cat:'other',  text:'わかった、洗面所も担当するよ',time:dateOffset(-1,20,30), reactions:{},replyTo:3},
+  {id:5,author:'A',cat:'thanks', text:'ありがとう😊 助かる！',time:dateOffset(-1,20,35), reactions:{'❤️':['B']},replyTo:4},
+];
+let nextMsgId = 6;
+const EMOJIS = ['👍','❤️','😂','😮','🙏','🔥'];
+const CAT_LABELS = {thanks:'🙏 感謝', suggest:'💡 提案', other:'💬 その他'};
+const CAT_CLS    = {thanks:'cat-thanks', suggest:'cat-suggest', other:'cat-other'};
+
+let currentSender = 'A';
+let selectedCat   = null;
+let replyToId     = null;
+let openPickerMsgId = null;
+let lastReadId    = 5;
+let chatOpened    = false;
+
+/* ── Badge ── */
+function updateBadge() {
+  const n = messages.filter(m => m.id > lastReadId).length;
+  const b = document.getElementById('unread-badge');
+  if (n > 0 && !chatOpened) { b.textContent = n > 99 ? '99+' : n; b.classList.remove('hidden'); }
+  else b.classList.add('hidden');
+}
+
+/* ── Tab ── */
+function switchTab(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'chat') {
+    chatOpened = true;
+    lastReadId = messages.length ? Math.max(...messages.map(m=>m.id)) : lastReadId;
+    updateBadge(); renderChat(); scrollChat();
+  }
+}
+
+/* ── Sender ── */
+function toggleSender() {
+  currentSender = currentSender === 'A' ? 'B' : 'A';
+  const btn = document.getElementById('sender-toggle');
+  btn.textContent = currentSender === 'A' ? 'ま' : 'ゆ';
+  btn.className = 'sender-toggle ' + (currentSender === 'A' ? 'as-a' : 'as-b');
+}
+
+/* ── Category — required before typing ── */
+function selectCat(cat) {
+  if (selectedCat === cat) {
+    // deselect
+    selectedCat = null;
+    document.querySelectorAll('.cat-sel-btn').forEach(b => { b.className = 'cat-sel-btn'; });
+    lockInput();
+  } else {
+    selectedCat = cat;
+    document.querySelectorAll('.cat-sel-btn').forEach(b => { b.className = 'cat-sel-btn'; });
+    document.getElementById('cat-' + cat).className = 'cat-sel-btn active-' + cat;
+    unlockInput();
+  }
+}
+
+function lockInput() {
+  const inp = document.getElementById('msg-input');
+  inp.disabled = true;
+  inp.placeholder = 'カテゴリを選んでから入力…';
+  inp.value = '';
+  inp.style.height = '';
+  document.getElementById('send-btn').disabled = true;
+}
+function unlockInput() {
+  const inp = document.getElementById('msg-input');
+  inp.disabled = false;
+  inp.placeholder = 'メッセージを入力…';
+  setTimeout(() => inp.focus(), 50);
+}
+
+/* ── Reply ── */
+function startReply(msgId) {
+  replyToId = msgId;
+  const msg = messages.find(m => m.id === msgId);
+  const name = msg.author === 'A' ? 'まりん' : 'ゆうき';
+  document.getElementById('reply-banner-text').textContent = name + '：' + msg.text;
+  document.getElementById('reply-banner').classList.add('visible');
+  if (selectedCat) document.getElementById('msg-input').focus();
+}
+function clearReply() {
+  replyToId = null;
+  document.getElementById('reply-banner').classList.remove('visible');
+}
+
+/* ── Send ── */
+function sendMessage() {
+  if (!selectedCat) return;
+  const inp = document.getElementById('msg-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  const now = new Date();
+  const msg = { id: nextMsgId++, author: currentSender, cat: selectedCat, text, time: now, reactions:{}, replyTo: replyToId };
+  messages.push(msg);
+  lastReadId = msg.id;
+  inp.value = ''; inp.style.height = '';
+  document.getElementById('send-btn').disabled = true;
+  clearReply();
+  updateBadge(); renderChat(); scrollChat();
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+  document.getElementById('send-btn').disabled = !el.value.trim() || !selectedCat;
+}
+
+/* ── Reactions ── */
+function toggleReaction(msgId, emoji) {
+  const msg = messages.find(m => m.id === msgId);
+  if (!msg) return;
+  if (!msg.reactions[emoji]) msg.reactions[emoji] = [];
+  const arr = msg.reactions[emoji];
+  const idx = arr.indexOf(currentSender);
+  if (idx >= 0) arr.splice(idx,1); else arr.push(currentSender);
+  if (!arr.length) delete msg.reactions[emoji];
+  openPickerMsgId = null;
+  renderChat(); scrollChat(false);
+}
+function togglePicker(msgId, e) {
+  e.stopPropagation();
+  openPickerMsgId = openPickerMsgId === msgId ? null : msgId;
+  renderChat(); scrollChat(false);
+}
+document.addEventListener('click', () => {
+  if (openPickerMsgId !== null) { openPickerMsgId = null; renderChat(); }
+});
+
+/* ── Soft delete + undo ── */
+let toastTimer = null;
+let lastDeleted = null; // { msg, index }
+
+function deleteMsg(id) {
+  const idx = messages.findIndex(m => m.id === id);
+  if (idx < 0) return;
+  lastDeleted = { msg: messages[idx], index: idx };
+  messages[idx] = { ...messages[idx], deleted: true };
+  updateBadge(); renderChat(); showToast(messages[idx].author);
+}
+
+function undoDelete() {
+  if (!lastDeleted) return;
+  const idx = messages.findIndex(m => m.id === lastDeleted.msg.id);
+  if (idx >= 0) messages[idx] = lastDeleted.msg;
+  lastDeleted = null;
+  hideToast(); updateBadge(); renderChat(); scrollChat(false);
+}
+
+function showToast(author) {
+  const t = document.getElementById('toast');
+  const undoBtn = document.getElementById('toast-undo-btn');
+  undoBtn.style.display = (author === currentSender) ? 'inline' : 'none';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { hideToast(); lastDeleted = null; }, 4000);
+}
+function hideToast() {
+  document.getElementById('toast').classList.remove('show');
+  clearTimeout(toastTimer);
+}
+
+/* ── Scroll to message ── */
+function scrollToMsg(id) {
+  const el = document.querySelector(`[data-msg-id="${id}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+/* ── Render ── */
+function fmtDate(d){
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const yest=new Date(today);yest.setDate(today.getDate()-1);
+  const md=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  if(md.getTime()===today.getTime())return'今日';
+  if(md.getTime()===yest.getTime())return'昨日';
+  return`${d.getMonth()+1}月${d.getDate()}日`;
+}
+function fmtTime(d){return`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+
+function renderChat() {
+  const container = document.getElementById('chat-messages');
+  if (!messages.length) {
+    container.innerHTML = `<div class="chat-empty"><div style="font-size:40px">💬</div>まだメッセージはありません</div>`;
+    return;
+  }
+  let html = '';
+  let lastDateStr = '';
+  let prevAuthor = null;
+  let shownUnread = false;
+
+  messages.forEach((msg, i) => {
+    const dateStr = fmtDate(msg.time);
+    if (dateStr !== lastDateStr) {
+      html += `<div class="date-divider"><span>${dateStr}</span></div>`;
+      lastDateStr = dateStr; prevAuthor = null;
+    }
+    if (!shownUnread && msg.id > lastReadId) {
+      shownUnread = true;
+      html += `<div class="date-divider unread-divider"><span>ここから未読</span></div>`;
+    }
+
+    /* Deleted placeholder */
+    if (msg.deleted) {
+      const isMe = msg.author === currentSender;
+      const undoBtnHtml = isMe
+        ? `<button class="undo-btn" onclick="undoDelete()">元に戻す</button>`
+        : '';
+      html += `<div class="msg-row ${isMe?'me':'them'}" data-msg-id="${msg.id}">
+        ${!isMe ? `<div class="chat-avatar ${msg.author==='A'?'av-a':'av-b'} hidden"></div>` : ''}
+        <div class="bubble-group">
+          <div class="msg-deleted">🗑 このメッセージは削除されました${undoBtnHtml}</div>
+        </div>
+        ${isMe ? `<div class="chat-avatar hidden"></div>` : ''}
+      </div>`;
+      prevAuthor = null;
+      return;
+    }
+
+    const isMe = msg.author === currentSender;
+    const isSameAsPrev = prevAuthor === msg.author;
+    const isSameAsNext = messages[i+1] && messages[i+1].author === msg.author;
+    const isFirst = !isSameAsPrev, isLast = !isSameAsNext;
+
+    const bubbleCls = msg.author === 'A' ? 'bubble-a' : 'bubble-b';
+    const avatarCls = msg.author === 'A' ? 'av-a' : 'av-b';
+    const authorName = msg.author === 'A' ? 'まりん' : 'ゆうき';
+    const authorInitial = msg.author === 'A' ? 'ま' : 'ゆ';
+
+    let shapeCls = '';
+    if (isFirst && !isLast) shapeCls = 'top';
+    else if (!isFirst && !isLast) shapeCls = 'mid';
+    else if (!isFirst && isLast) shapeCls = 'bot';
+
+    /* Reply preview */
+    let replyHTML = '';
+    if (msg.replyTo) {
+      const orig = messages.find(m => m.id === msg.replyTo);
+      if (orig) {
+        const origName = orig.author === 'A' ? 'まりん' : 'ゆうき';
+        const previewCls = orig.author === 'A' ? 'reply-preview-a' : 'reply-preview-b';
+        const textColor = orig.author === 'A' ? '#5b0f2e' : '#064e3b';
+        const previewText = orig.deleted ? '（削除されたメッセージ）' : orig.text;
+        replyHTML = `<div class="reply-preview ${previewCls}" style="color:${textColor}" onclick="scrollToMsg(${orig.id})">
+          <div class="reply-author">${origName}</div>
+          <div class="reply-text">${previewText}</div>
+        </div>`;
+      }
+    }
+    const hasReply = !!replyHTML;
+
+    /* Reactions */
+    let reactHTML = '';
+    if (msg.reactions && Object.keys(msg.reactions).some(k=>msg.reactions[k].length>0)) {
+      reactHTML = '<div class="reactions">';
+      for (const [emoji,users] of Object.entries(msg.reactions)) {
+        if (!users.length) continue;
+        const reacted = users.includes(currentSender);
+        reactHTML += `<button class="reaction-btn ${reacted?'reacted':''}" onclick="toggleReaction(${msg.id},'${emoji}')">${emoji}<span class="reaction-count">${users.length}</span></button>`;
+      }
+      reactHTML += '</div>';
+    }
+
+    const pickerHTML = openPickerMsgId === msg.id
+      ? `<div class="reaction-picker" onclick="event.stopPropagation()">${EMOJIS.map(e=>`<button class="pick-emoji" onclick="toggleReaction(${msg.id},'${e}')">${e}</button>`).join('')}</div>`
+      : '';
+
+    const catHtml = isFirst && msg.cat
+      ? `<div style="margin-bottom:3px;${isMe?'text-align:right':''}"><span class="cat-tag ${CAT_CLS[msg.cat]}">${CAT_LABELS[msg.cat]}</span></div>`
+      : '';
+    const nameHtml = isFirst && !isMe ? `<div class="sender-name">${authorName}</div>` : '';
+    const timeHtml = isLast ? `<div class="msg-time">${fmtTime(msg.time)}</div>` : '';
+    const avatarHtml = `<div class="chat-avatar ${avatarCls} ${isLast?'':'hidden'}">${isLast?authorInitial:''}</div>`;
+
+    /* Action buttons */
+    const actionsHtml = `<div class="msg-actions">
+      <button class="action-btn" onclick="startReply(${msg.id})" title="返信">↩</button>
+      <button class="action-btn" onclick="togglePicker(${msg.id},event)" title="リアクション">☺</button>
+      <button class="action-btn" onclick="deleteMsg(${msg.id})" title="削除" style="color:#f9a8d4">✕</button>
+    </div>`;
+
+    html += `<div class="msg-row ${isMe?'me':'them'}" data-msg-id="${msg.id}">
+      ${!isMe ? avatarHtml : ''}
+      ${isMe ? actionsHtml : ''}
+      <div class="bubble-group" style="position:relative">
+        ${nameHtml}${catHtml}
+        ${replyHTML}
+        <div class="bubble ${bubbleCls} ${shapeCls} ${hasReply?'has-reply':''}" onclick="togglePicker(${msg.id},event)">
+          ${msg.text.replace(/\n/g,'<br>')}${pickerHTML}
+        </div>
+        ${reactHTML}${timeHtml}
+      </div>
+      ${isMe ? avatarHtml : ''}
+      ${!isMe ? actionsHtml : ''}
+    </div>`;
+
+    prevAuthor = msg.author;
+  });
+  container.innerHTML = html;
+}
+
+function scrollChat(toBottom=true) {
+  const c = document.getElementById('chat-messages');
+  if (toBottom) c.scrollTop = c.scrollHeight;
+}
+
+/* ── Enter to send ── */
+document.addEventListener('keydown', e => {
+  const chatActive = document.getElementById('page-chat').classList.contains('active');
+  if (e.key === 'Enter' && !e.shiftKey && chatActive) { e.preventDefault(); sendMessage(); }
+});
+
+/* ── Table ── */
+function setAssign(id,val){assigns[id]=assigns[id]===val?null:val;renderTable();}
+function renderTable(){
+  document.getElementById('task-tbody').innerHTML=TASKS.map(t=>{
+    const a=assigns[t.id];
+    const noteHtml = t.note ? `<div style="font-size:11px;color:#aaa;font-weight:400;margin-top:2px">${t.note}</div>` : '';
+    return`<tr>
+      <td>${t.icon} ${t.name}${noteHtml}</td>
+      <td><button class="cell-btn ${a==='A'?'sel-a':''}" onclick="setAssign(${t.id},'A')">${a==='A'?'●':''}</button></td>
+      <td><button class="cell-btn ${a==='B'?'sel-b':''}" onclick="setAssign(${t.id},'B')">${a==='B'?'●':''}</button></td>
+      <td><button class="cell-btn ${a==='shared'?'sel-shared':''}" onclick="setAssign(${t.id},'shared')">${a==='shared'?'●':''}</button></td>
+    </tr>`;
+  }).join('');
+  const v=Object.values(assigns);
+  document.getElementById('count-a').textContent=v.filter(x=>x==='A').length;
+  document.getElementById('count-b').textContent=v.filter(x=>x==='B').length;
+}
+
+renderTable();
+updateBadge();
+</script>
+</body>
+</html>
